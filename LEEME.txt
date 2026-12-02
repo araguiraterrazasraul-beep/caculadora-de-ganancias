@@ -1,0 +1,22 @@
+MI CALCULADORA DE GANANCIAS — PROTOTIPO 1
+
+Incluye:
+- Cálculo de materiales por cantidad, mano de obra y otros gastos.
+- Precio recomendado según porcentaje añadido al costo.
+- Guardado de productos y materiales.
+- Historial de cálculos.
+- Registro de ventas y resumen.
+- Exportar e importar una copia de seguridad JSON.
+- Datos locales en el dispositivo; no necesita conexión para calcular.
+
+PRUEBA RÁPIDA:
+Abre index.html en un navegador moderno. Los datos se guardan en ese navegador/dispositivo.
+
+INSTALACIÓN COMO APLICACIÓN:
+Para que aparezca "Instalar aplicación" y funcione como PWA offline, publica estos archivos en un alojamiento HTTPS. Luego abre la dirección en Chrome Android y elige "Instalar aplicación" o "Añadir a pantalla de inicio". Tras la primera carga, el service worker guarda los archivos para uso offline.
+
+PLAY STORE:
+Este paquete es un prototipo web instalable (PWA), no un APK/AAB firmado. Para publicarlo en Google Play hay que empaquetarlo con una herramienta Android (por ejemplo, Trusted Web Activity/Bubblewrap o un proyecto Android), generar un AAB firmado y cumplir las políticas vigentes de Play Console. No se ha publicado en Play Store.
+
+IMPORTANTE:
+Los datos se almacenan localmente. Exporta copias de seguridad para no perderlos si borras los datos del navegador o cambias de teléfono.

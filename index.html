@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#166534">
+<meta name="description" content="Calculadora offline de costos, ganancias y ventas en bolivianos.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mi Calculadora de Ganancias</title>
+<style>
+:root{--green:#166534;--green2:#15803d;--bg:#f3f7f3;--card:#fff;--ink:#17231b;--muted:#65736a;--line:#dce7dd;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,#14532d,#16a34a);color:white;padding:22px 17px 18px;border-radius:0 0 22px 22px}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;opacity:.9;font-size:13px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button,.btn{border:0;border-radius:12px;padding:11px 8px;background:#e2eee4;color:var(--green);font-weight:700}
+nav button.active,.btn.primary{background:var(--green);color:white}
+main{max-width:760px;margin:auto;padding:0 12px 30px}.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin:0 0 12px;box-shadow:0 2px 8px #163b1d08}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--muted);margin:9px 0 5px}
+input,select{width:100%;border:1px solid #cbd8cd;border-radius:10px;padding:11px;background:white;font:inherit;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.three{display:grid;grid-template-columns:1.2fr .8fr .8fr;gap:7px}
+.material{display:grid;grid-template-columns:1.2fr .7fr .7fr auto;gap:6px;align-items:end;margin:8px 0}
+.material button{padding:10px;border:0;border-radius:9px;background:#fee4e2;color:var(--red)}
+button{cursor:pointer}.wide{width:100%;margin-top:12px}.result{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.metric{background:#eff7ef;border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:20px;color:var(--green)}
+.muted{color:var(--muted);font-size:13px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.itemtop{display:flex;justify-content:space-between;gap:10px}.tag{font-size:11px;background:#e7f4e8;color:var(--green);padding:4px 8px;border-radius:20px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.actions button{border:0;border-radius:9px;padding:8px 10px;background:#edf2ed;color:var(--green);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:20px 8px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+@media(max-width:420px){.material{grid-template-columns:1fr 1fr}.material button{grid-column:2}.three{grid-template-columns:1fr 1fr}.three input:first-child{grid-column:span 2}}
+</style>
+</head>
+<body>
+<header><h1>🌿 Mi Calculadora de Ganancias</h1><p>Costos, precios y ventas · Todo en bolivianos (Bs)</p></header>
+<nav id="nav">
+<button class="active" data-tab="calc">Calcular</button><button data-tab="products">Productos</button><button data-tab="sales">Ventas</button>
+<button data-tab="materials">Materiales</button><button data-tab="history">Historial</button><button data-tab="summary">Resumen</button>
+</nav>
+<main>
+<section id="calc" class="panel active">
+<div class="card">
+<h2>Nuevo cálculo</h2>
+<label>Nombre del producto</label><input id="pname" placeholder="Ej. Dulcero de renito">
+<div id="matRows"></div>
+<button class="btn wide" id="addMat">＋ Agregar material</button>
+<div class="row">
+<div><label>Mano de obra (Bs)</label><input id="labor" type="number" min="0" step=".01" value="0"></div>
+<div><label>Otros gastos (Bs)</label><input id="other" type="number" min="0" step=".01" value="0"></div>
+</div>
+<div class="row">
+<div><label>Ganancia deseada (%)</label><input id="margin" type="number" min="0" step="1" value="40"></div>
+<div><label>Precio de venta manual (opcional)</label><input id="manualPrice" type="number" min="0" step=".01" placeholder="Automático"></div>
+</div>
+<div class="result" style="margin-top:13px">
+<div class="metric"><small>Costo total</small><strong id="costOut">Bs 0,00</strong></div>
+<div class="metric"><small>Precio recomendado</small><strong id="priceOut">Bs 0,00</strong></div>
+<div class="metric"><small>Ganancia estimada</small><strong id="profitOut">Bs 0,00</strong></div>
+<div class="metric"><small>Margen sobre venta</small><strong id="marginOut">0%</strong></div>
+</div>
+<button class="btn primary wide" id="saveProduct">Guardar producto en mis productos</button>
+<p class="muted">El costo de cada material se calcula según la cantidad utilizada. La ganancia es precio de venta menos costo total.</p>
+</div>
+</section>
+<section id="products" class="panel"><div class="card"><h2>Mis productos</h2><div id="productList" class="empty">Todavía no guardaste productos.</div></div></section>
+<section id="sales" class="panel"><div class="card"><h2>Registrar una venta</h2>
+<label>Producto</label><select id="saleProduct"><option value="">Selecciona un producto</option></select>
+<div class="row"><div><label>Cantidad vendida</label><input id="saleQty" type="number" min="1" step="1" value="1"></div><div><label>Precio por unidad (Bs)</label><input id="salePrice" type="number" min="0" step=".01" placeholder="Precio guardado"></div></div>
+<button class="btn primary wide" id="recordSale">Registrar venta</button>
+<p class="muted">Puedes cambiar el precio para registrar una venta con descuento o precio especial.</p>
+</div><div class="card"><h2>Ventas registradas</h2><div id="saleList" class="empty">Todavía no hay ventas.</div></div></section>
+<section id="materials" class="panel"><div class="card"><h2>Mis materiales</h2>
+<label>Nombre del material</label><input id="newMatName" placeholder="Ej. Goma EVA">
+<div class="row"><div><label>Unidad de medida</label><select id="newMatUnit"><option>unidad</option><option>hoja</option><option>metro</option><option>barra</option><option>paquete</option><option>litro</option><option>gramo</option><option>otro</option></select></div><div><label>Precio por unidad (Bs)</label><input id="newMatPrice" type="number" min="0" step=".01" placeholder="0,00"></div></div>
+<button class="btn primary wide" id="saveMaterial">Guardar material</button>
+<div id="materialList" style="margin-top:12px" class="empty">Aún no hay materiales guardados.</div>
+</div></section>
+<section id="history" class="panel"><div class="card"><h2>Historial de cálculos</h2><div id="historyList" class="empty">Todavía no hay cálculos guardados.</div></div></section>
+<section id="summary" class="panel"><div class="card"><h2>Resumen del negocio</h2><div class="result">
+<div class="metric"><small>Productos guardados</small><strong id="sumProducts">0</strong></div>
+<div class="metric"><small>Unidades vendidas</small><strong id="sumUnits">0</strong></div>
+<div class="metric"><small>Total vendido</small><strong id="sumSales">Bs 0,00</strong></div>
+<div class="metric"><small>Ganancia registrada</small><strong id="sumProfit">Bs 0,00</strong></div>
+</div><p class="muted">La ganancia registrada se calcula con los costos guardados de cada producto al momento de registrar la venta.</p>
+<button class="btn wide" id="exportData">Exportar copia de mis datos</button>
+<button class="btn wide" id="importData">Importar copia de datos</button><input id="importFile" type="file" accept="application/json" hidden>
+</div></section>
+</main>
+<footer>Los datos se guardan en este dispositivo. Haz copias de seguridad periódicas.</footer>
+<script>
+const KEY='mi_calculadora_ganancias_v1';
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{materials:[],products:[],sales:[],history:[]}}catch(e){return {materials:[],products:[],sales:[],history:[]}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+const money=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=id=>Math.max(0,Number(document.getElementById(id).value)||0);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));renderAll()});
+function addMaterialRow(name='',qty=1,price=0){const wrap=document.createElement('div');wrap.className='material';wrap.innerHTML=`<div><label>Material</label><input class="mname" placeholder="Ej. Goma EVA" value="${esc(name)}"></div><div><label>Cantidad</label><input class="mqty" type="number" min="0" step=".01" value="${qty}"></div><div><label>Precio/u (Bs)</label><input class="mprice" type="number" min="0" step=".01" value="${price}"></div><button type="button" aria-label="Quitar">✕</button>`;wrap.querySelector('button').onclick=()=>{wrap.remove();calculate()};wrap.querySelectorAll('input').forEach(i=>i.oninput=calculate);document.getElementById('matRows').append(wrap);calculate()}
+document.getElementById('addMat').onclick=()=>addMaterialRow();
+['labor','other','margin','manualPrice'].forEach(id=>document.getElementById(id).oninput=calculate);
+function getCalc(){let materials=[...document.querySelectorAll('.material')].map(r=>({name:r.querySelector('.mname').value.trim(),qty:Number(r.querySelector('.mqty').value)||0,price:Number(r.querySelector('.mprice').value)||0})).filter(x=>x.name);let cost=materials.reduce((s,m)=>s+m.qty*m.price,0)+num('labor')+num('other');let pct=num('margin');let recommended=cost*(1+pct/100);let price=num('manualPrice')||recommended;return {name:document.getElementById('pname').value.trim(),materials,labor:num('labor'),other:num('other'),cost,pct,price,profit:price-cost,margin:price?((price-cost)/price*100):0}}
+function calculate(){let c=getCalc();costOut.textContent=money(c.cost);priceOut.textContent=money(c.price);profitOut.textContent=money(c.profit);marginOut.textContent=c.margin.toFixed(1).replace('.',',')+'%'}
+document.getElementById('saveProduct').onclick=()=>{let c=getCalc();if(!c.name){alert('Escribe el nombre del producto.');return}if(c.cost<=0){alert('Agrega al menos un costo de material, mano de obra u otro gasto.');return}let p={...c,id:Date.now(),created:new Date().toISOString()};db.products.push(p);db.history.unshift({...p,calculated:new Date().toISOString()});persist();alert('Producto guardado. Ya aparece en Mis productos e Historial.');document.getElementById('pname').value=''};
+document.getElementById('saveMaterial').onclick=()=>{let name=newMatName.value.trim(),price=Number(newMatPrice.value);if(!name||!Number.isFinite(price)||price<0){alert('Completa el nombre y un precio válido.');return}db.materials.push({id:Date.now(),name,unit:newMatUnit.value,price});newMatName.value='';newMatPrice.value='';persist()};
+function renderAll(){renderProducts();renderMaterials();renderSales();renderHistory();renderSummary()}
+function renderProducts(){productList.innerHTML=db.products.length?db.products.map(p=>`<div class="item"><div class="itemtop"><b>${esc(p.name)}</b><span class="tag">Costo ${money(p.cost)}</span></div><div class="muted">Venta: ${money(p.price)} · Ganancia estimada: ${money(p.profit)}</div><div class="actions"><button onclick="useProduct(${p.id})">Usar en calculadora</button><button onclick="deleteProduct(${p.id})">Eliminar</button></div></div>`).join(''):'<div class="empty">Todavía no guardaste productos.</div>'}
+function useProduct(id){let p=db.products.find(x=>x.id===id);if(!p)return;document.querySelector('[data-tab="calc"]').click();pname.value=p.name;matRows.innerHTML='';p.materials.forEach(m=>addMaterialRow(m.name,m.qty,m.price));labor.value=p.labor;other.value=p.other;margin.value=p.pct;manualPrice.value=p.price;calculate()}
+function deleteProduct(id){if(confirm('¿Eliminar este producto? Las ventas e historial ya registrados se conservan.')){db.products=db.products.filter(p=>p.id!==id);persist()}}
+function renderMaterials(){materialList.innerHTML=db.materials.length?db.materials.map(m=>`<div class="item"><div class="itemtop"><b>${esc(m.name)}</b><b>${money(m.price)} / ${esc(m.unit)}</b></div><div class="actions"><button onclick="putMaterial(${m.id})">Usar en cálculo</button><button onclick="deleteMaterial(${m.id})">Eliminar</button></div></div>`).join(''):'<div class="empty">Aún no hay materiales guardados.</div>'}
+function putMaterial(id){let m=db.materials.find(x=>x.id===id);if(m){document.querySelector('[data-tab="calc"]').click();addMaterialRow(m.name,1,m.price)}}
+function deleteMaterial(id){if(confirm('¿Eliminar este material de tu lista?')){db.materials=db.materials.filter(m=>m.id!==id);persist()}}
+function renderSales(){saleProduct.innerHTML='<option value="">Selecciona un producto</option>'+db.products.map(p=>`<option value="${p.id}">${esc(p.name)} · ${money(p.price)}</option>`).join('');saleList.innerHTML=db.sales.length?[...db.sales].reverse().map(s=>`<div class="item"><div class="itemtop"><b>${esc(s.name)} × ${s.qty}</b><span>${money(s.total)}</span></div><div class="muted">${new Date(s.date).toLocaleString('es-BO')} · Ganancia: ${money(s.profit)}</div></div>`).join(''):'<div class="empty">Todavía no hay ventas.</div>'}
+saleProduct.onchange=()=>{let p=db.products.find(x=>x.id==saleProduct.value);salePrice.value=p?p.price:''};
+document.getElementById('recordSale').onclick=()=>{let p=db.products.find(x=>x.id==saleProduct.value),qty=Math.floor(num('saleQty')),price=Number(salePrice.value);if(!p||qty<1||!Number.isFinite(price)||price<0){alert('Selecciona un producto, cantidad y precio válidos.');return}db.sales.push({id:Date.now(),productId:p.id,name:p.name,qty,price,cost:p.cost,total:qty*price,profit:qty*(price-p.cost),date:new Date().toISOString()});persist();alert('Venta registrada.')};
+function renderHistory(){historyList.innerHTML=db.history.length?[...db.history].map(h=>`<div class="item"><div class="itemtop"><b>${esc(h.name)}</b><span>${money(h.price)}</span></div><div class="muted">${new Date(h.calculated).toLocaleString('es-BO')} · Costo ${money(h.cost)} · Ganancia ${money(h.profit)}</div></div>`).join(''):'<div class="empty">Todavía no hay cálculos guardados.</div>'}
+function renderSummary(){sumProducts.textContent=db.products.length;sumUnits.textContent=db.sales.reduce((s,x)=>s+x.qty,0);sumSales.textContent=money(db.sales.reduce((s,x)=>s+x.total,0));sumProfit.textContent=money(db.sales.reduce((s,x)=>s+x.profit,0))}
+document.getElementById('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-mi-calculadora.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importData').onclick=()=>importFile.click();
+importFile.onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.products||!d.sales||!d.materials||!d.history)throw 0;if(confirm('Esto reemplazará los datos actuales. ¿Continuar?')){db=d;persist();alert('Copia importada.')}}catch(err){alert('El archivo no parece ser una copia válida.')}e.target.value=''};
+addMaterialRow();renderAll();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
